@@ -78,6 +78,10 @@
   td { border-top: 1px solid var(--line); padding: 10px 0; vertical-align: middle; }
   td.name { overflow-wrap: anywhere; padding-inline-end: 8px; }
   td.n { font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 16px; }
+  .more { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--navy-soft); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .more:focus-visible, .find:focus-visible { outline: 2px solid #E3B455; outline-offset: 2px; }
+  .find { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0 0 10px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
+  .find[hidden], .find-empty[hidden] { display: none; }
   td.n .chip { font-family: var(--display); padding: 2px 8px; }
   .shift { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
   .shift-head { display: flex; align-items: center; gap: 10px; }
@@ -122,7 +126,7 @@
       trendUp: '▲ {p} % vs {w} dernier', trendDown: '▼ {p} % vs {w} dernier', trendFlat: '= comme {w} dernier',
       unpaid: '{n} vente(s) à crédit : {a} DT (pas encore encaissé)',
       chart: '14 derniers jours', chartSub: 'Touchez une barre pour voir le jour', day: '{d} : {a} DT · {n} tickets',
-      stock: 'Stock : vendu et reste', stockSub: "Les articles les plus vendus aujourd'hui", article: 'Article', start: 'Début', sold: 'Vendu', left: 'Reste', noSale: "Pas encore de vente aujourd'hui.",
+      stock: 'Stock : vendu et reste', stockSub: "Les articles les plus vendus aujourd'hui", stockAll: "{n} articles vendus aujourd'hui, du plus vendu au moins vendu", showAll: 'Voir les {n} articles', showLess: 'Réduire', find: 'Chercher un article…', noFind: 'Aucun article ne correspond.', article: 'Article', start: 'Début', sold: 'Vendu', left: 'Reste', noSale: "Pas encore de vente aujourd'hui.",
       shifts: 'Par caisse', shiftsSub: 'Chaque ouverture de caisse, sous le nom du caissier', open: 'en cours', stillOpen: 'Caisse encore ouverte', right: 'Caisse juste', diff: 'Écart {a}',
       voids: '{n} annulation(s)', refunds: '{n} remboursement(s)', discounts: '{n} remise(s)', best: 'A vendu le plus : {l}',
       watch: 'À surveiller', out: '{n} en rupture', reorder: '{n} à commander', calm: 'Rien à signaler.',
@@ -137,7 +141,7 @@
       trendUp: '▲ {p} % مقارنة بـ{w} الماضي', trendDown: '▼ {p} % مقارنة بـ{w} الماضي', trendFlat: '= مثل {w} الماضي',
       unpaid: '{n} مبيعات بالكريدي: {a} د.ت (لم تُقبض بعد)',
       chart: 'آخر 14 يوماً', chartSub: 'المس عموداً لرؤية اليوم', day: '{d}: {a} د.ت · {n} تذكرة',
-      stock: 'المخزون: المباع والمتبقي', stockSub: 'الأكثر مبيعاً اليوم', article: 'السلعة', start: 'البداية', sold: 'المباع', left: 'المتبقي', noSale: 'لا مبيعات بعد اليوم.',
+      stock: 'المخزون: المباع والمتبقي', stockSub: 'الأكثر مبيعاً اليوم', stockAll: '{n} سلعة مباعة اليوم، من الأكثر إلى الأقل مبيعاً', showAll: 'عرض السلع الـ{n}', showLess: 'تصغير', find: 'ابحث عن سلعة…', noFind: 'لا توجد سلعة مطابقة.', article: 'السلعة', start: 'البداية', sold: 'المباع', left: 'المتبقي', noSale: 'لا مبيعات بعد اليوم.',
       shifts: 'حسب الصندوق', shiftsSub: 'كل فتح للصندوق باسم أمين الصندوق', open: 'مفتوح', stillOpen: 'الصندوق مازال مفتوحاً', right: 'الصندوق مضبوط', diff: 'فارق {a}',
       voids: 'إلغاءات: {n}', refunds: 'استرجاعات: {n}', discounts: 'تخفيضات: {n}', best: 'الأكثر مبيعاً: {l}',
       watch: 'للمتابعة', out: '{n} نفد مخزونها', reorder: '{n} للطلب', calm: 'لا شيء يُذكر.',
@@ -257,15 +261,42 @@
       picked);
   }
 
+  // Every article sold today (f.articles); the first 8, then "Voir les N articles" with a search box.
   function stockCard(f) {
-    const rows = Array.isArray(f.stock) ? f.stock : [];
+    const rows = Array.isArray(f.articles) ? f.articles : (Array.isArray(f.stock) ? f.stock : []);
+    const FIRST = 8;
     const left = (r) => r.state === 'low' ? h('span', { class: 'chip low' }, r.left) : r.state === 'out' ? h('span', { class: 'chip out' }, r.left) : (r.left ?? '—');
-    return h('section', { class: 'card' },
-      h('h2', {}, L.stock), h('p', { class: 'sub' }, L.stockSub),
-      rows.length ? h('table', {},
-        h('thead', {}, h('tr', {}, h('th', {}, L.article), h('th', { class: 'n' }, L.start), h('th', { class: 'n' }, L.sold), h('th', { class: 'n' }, L.left))),
-        h('tbody', {}, rows.map((r) => h('tr', {}, h('td', { class: 'name' }, r.name), h('td', { class: 'n' }, r.start ?? '—'), h('td', { class: 'n' }, h('b', {}, r.sold)), h('td', { class: 'n' }, left(r))))))
-      : h('p', { class: 'sub' }, L.noSale));
+    const line = (r) => h('tr', {}, h('td', { class: 'name' }, r.name), h('td', { class: 'n' }, r.start ?? '—'), h('td', { class: 'n' }, h('b', {}, r.sold)), h('td', { class: 'n' }, left(r)));
+    const card = h('section', { class: 'card' }, h('h2', {}, L.stock),
+      h('p', { class: 'sub' }, rows.length > FIRST ? fill(L.stockAll, { n: rows.length }) : L.stockSub));
+    if (!rows.length) { card.append(h('p', { class: 'sub' }, L.noSale)); return card; }
+    const body = h('tbody', {});
+    const empty = h('p', { class: 'sub find-empty', hidden: '' }, L.noFind);
+    const search = h('input', { class: 'find', type: 'search', placeholder: L.find, 'aria-label': L.find, hidden: '' });
+    let open = false;
+    const draw = () => {
+      const q = search.value.trim().toLowerCase();
+      const list = open ? rows.filter((r) => !q || String(r.name).toLowerCase().includes(q)) : rows.slice(0, FIRST);
+      body.replaceChildren(...list.map(line));
+      empty.hidden = list.length > 0;
+    };
+    search.addEventListener('input', draw);
+    card.append(search, h('table', {},
+      h('thead', {}, h('tr', {}, h('th', {}, L.article), h('th', { class: 'n' }, L.start), h('th', { class: 'n' }, L.sold), h('th', { class: 'n' }, L.left))), body), empty);
+    if (rows.length > FIRST) {
+      const more = h('button', { class: 'more', type: 'button', 'aria-expanded': 'false' }, fill(L.showAll, { n: rows.length }));
+      more.addEventListener('click', () => {
+        open = !open;
+        more.setAttribute('aria-expanded', String(open));
+        more.textContent = open ? L.showLess : fill(L.showAll, { n: rows.length });
+        search.hidden = !open;
+        if (!open) search.value = '';
+        draw();
+      });
+      card.append(more);
+    }
+    draw();
+    return card;
   }
 
   function shiftsCard(f) {
@@ -290,8 +321,8 @@
 
   function watchCard(f) {
     const items = [];
-    if (f.out && f.out.count > 0) items.push(['var(--bad)', fill(L.out, { n: f.out.count }), f.out.names]);
-    if (f.reorder && f.reorder.count > 0) items.push(['var(--warn)', fill(L.reorder, { n: f.reorder.count }), f.reorder.names]);
+    if (f.out && f.out.count > 0) items.push(['var(--bad)', fill(L.out, { n: f.out.count }), (f.outList || f.out.names).slice(0, 12)]);
+    if (f.reorder && f.reorder.count > 0) items.push(['var(--warn)', fill(L.reorder, { n: f.reorder.count }), (f.reorderList || f.reorder.names).slice(0, 12)]);
     return h('section', { class: 'card' },
       h('h2', { style: 'margin-bottom:12px' }, L.watch),
       items.length ? h('ul', { class: 'watch' }, items.map(([c, t, names]) => h('li', {}, h('span', { class: 'dot', style: `background:${c}` }), h('span', {}, h('b', {}, t), ' · ', (names || []).join(', ')))))
