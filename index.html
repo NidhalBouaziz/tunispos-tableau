@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>TunisPOS · Tableau</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --navy: #1D3461; --navy-strong: #142648; --navy-soft: #E9EEF7;
+    --gold: #C9962B; --gold-text: #7A560A; --gold-soft: #FBF2DD;
+    --ok: #0F7A4A; --ok-soft: #E1F3EA; --bad: #D12F3A; --bad-soft: #FDE8EA; --warn: #C2620A; --warn-soft: #FDF0E2;
+    --bg: #F3F5F8; --surface: #FFFFFF; --raised: #F7F9FB; --line: #DEE3EA;
+    --text: #111A2C; --muted: #4D586D; --faint: #737D91;
+    --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
+  }
+  :root.dark {
+    --navy-soft: #1B2A45; --gold: #E3B455; --gold-text: #E3B455; --gold-soft: #33290F;
+    --ok: #3DB97A; --ok-soft: #0F2E1F; --bad: #F2646C; --bad-soft: #3B171B; --warn: #EE9A47; --warn-soft: #3A250F;
+    --bg: #0C1220; --surface: #131B2C; --raised: #182235; --line: #233049;
+    --text: #ECF0F7; --muted: #A6B0C4; --faint: #7D88A0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--body); -webkit-text-size-adjust: 100%; }
+  body { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
+  .num { font-family: var(--display); font-variant-numeric: tabular-nums; }
+  header.top { background: var(--navy); color: #fff; padding: 16px 16px 18px; border-bottom: 3px solid #C9962B; }
+  .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand svg { height: 30px; width: auto; display: block; direction: ltr; unicode-bidi: isolate; }
+  .refresh { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .25); background: transparent; color: #fff; font-size: 20px; cursor: pointer; }
+  .refresh:focus-visible, .tabs button:focus-visible, .bars button:focus-visible { outline: 2px solid #E3B455; outline-offset: 2px; }
+  .shop { margin: 14px 0 2px; font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .when { color: #C8D3E8; font-size: 14px; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 0; scrollbar-width: none; }
+  .tabs button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--navy-soft); border-color: var(--gold); font-weight: 600; }
+  .tabs[hidden] { display: none; }
+  main { padding: 12px 12px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 640px; margin: 0 auto; }
+  section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgb(16 24 40 / .06); min-width: 0; }
+  h2 { margin: 0 0 2px; font-size: 17px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .label { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--muted); }
+  .total { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
+  .total .num { font-size: 44px; font-weight: 700; line-height: 1.05; }
+  .total .cur { color: var(--muted); font-size: 18px; font-weight: 600; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+  .chip.up { background: var(--ok-soft); color: var(--ok); }
+  .chip.down { background: var(--bad-soft); color: var(--bad); }
+  .chip.flat, .chip.open { background: var(--navy-soft); color: var(--text); }
+  .chip.low { background: var(--warn-soft); color: var(--warn); }
+  .chip.out { background: var(--bad-soft); color: var(--bad); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .kpi { background: var(--raised); border-radius: 8px; padding: 10px; min-width: 0; }
+  .kpi .num { font-size: 20px; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi span:last-child { color: var(--muted); font-size: 12px; }
+  .split { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--raised); margin: 14px 0 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 6px; vertical-align: -1px; }
+  .legend b { color: var(--text); font-weight: 600; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; gap: 4px; height: 140px; margin-top: 8px; direction: ltr; }
+  .bars button { height: 100%; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; cursor: pointer; min-width: 0; }
+  .bars .bar { border-radius: 4px 4px 2px 2px; background: #8FA3C7; min-height: 2px; transition: opacity .14s ease-out; }
+  :root.dark .bars .bar { background: #4C6696; }
+  .bars button.today .bar { background: var(--gold); }
+  .bars button[aria-pressed="true"] .bar { background: var(--navy); }
+  :root.dark .bars button[aria-pressed="true"] .bar { background: #B9CDF2; }
+  .bars button.today[aria-pressed="true"] .bar, :root.dark .bars button.today[aria-pressed="true"] .bar { background: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
+  .axis { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; font-size: 11px; color: var(--faint); text-align: center; margin-top: 4px; direction: ltr; }
+  .picked { margin-top: 10px; font-size: 14px; min-height: 21px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+  th { text-align: start; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 0 0 8px; }
+  th.n, td.n { text-align: end; width: 17%; }
+  th.n:last-child, td.n:last-child { width: 20%; }
+  td { border-top: 1px solid var(--line); padding: 10px 0; vertical-align: middle; }
+  td.name { overflow-wrap: anywhere; padding-inline-end: 8px; }
+  td.n { font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 16px; }
+  td.n .chip { font-family: var(--display); padding: 2px 8px; }
+  .shift { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .shift-head { display: flex; align-items: center; gap: 10px; }
+  .avatar { flex: none; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; background: var(--gold-soft); color: var(--gold-text); }
+  .who { flex: 1; min-width: 0; }
+  .who b, .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who span { color: var(--muted); font-size: 13px; }
+  .amt { font-size: 20px; font-weight: 700; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .best { font-size: 13px; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+  .watch { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .watch li { display: flex; gap: 10px; align-items: flex-start; overflow-wrap: anywhere; }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 999px; margin-top: 6px; }
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty svg { width: 64px; height: 64px; margin-bottom: 12px; }
+  .empty b { display: block; color: var(--text); font-size: 17px; margin-bottom: 6px; }
+  .skeleton { height: 120px; border-radius: 12px; background: linear-gradient(90deg, var(--raised), var(--surface), var(--raised)); }
+  footer { text-align: center; color: var(--faint); font-size: 12px; padding: 4px 16px 20px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 420 96" aria-label="TunisPOS" role="img" direction="ltr"><rect x="4" y="4" width="88" height="88" rx="24" fill="#FFFFFF"/><path d="M25 29h8l5 31h28l7-24H37" fill="none" stroke="#2C4C86" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/><circle cx="43" cy="72" r="4.5" fill="#C9962B"/><circle cx="64" cy="72" r="4.5" fill="#C9962B"/><path d="M48 12l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.1-5.9 3.1 1.2-6.6-4.8-4.6 6.6-.9z" fill="#C9962B"/><text x="110" y="64" fill="#FFFFFF" font-family="Bahnschrift, 'Segoe UI', Arial, sans-serif" font-size="52" font-weight="700">Tunis<tspan fill="#E3B455">POS</tspan></text></svg>
+    <button class="refresh" id="refresh" type="button">↻</button>
+  </div>
+  <div class="shop" id="shop">&nbsp;</div>
+  <div class="when" id="when">&nbsp;</div>
+</header>
+<nav class="tabs" id="tabs" role="tablist" hidden></nav>
+<main id="main"><div class="skeleton"></div><div class="skeleton"></div></main>
+<footer id="foot"></footer>
+
+<script>
+(() => {
+  const RELAY = 'https://crzztgjlrjtztsdeplab.supabase.co/functions/v1/tunispos/app';
+  const T = {
+    fr: {
+      refresh: 'Actualiser', updated: 'Mis à jour à {t}', until: "{d} · jusqu'à {t}", evening: '{d} · journée complète',
+      sales: 'Ventes du jour', tickets: 'tickets', basket: 'panier moyen', peak: 'heure de pointe', currency: 'DT',
+      trendUp: '▲ {p} % vs {w} dernier', trendDown: '▼ {p} % vs {w} dernier', trendFlat: '= comme {w} dernier',
+      unpaid: '{n} vente(s) à crédit : {a} DT (pas encore encaissé)',
+      chart: '14 derniers jours', chartSub: 'Touchez une barre pour voir le jour', day: '{d} : {a} DT · {n} tickets',
+      stock: 'Stock : vendu et reste', stockSub: "Les articles les plus vendus aujourd'hui", article: 'Article', start: 'Début', sold: 'Vendu', left: 'Reste', noSale: "Pas encore de vente aujourd'hui.",
+      shifts: 'Par caisse', shiftsSub: 'Chaque ouverture de caisse, sous le nom du caissier', open: 'en cours', stillOpen: 'Caisse encore ouverte', right: 'Caisse juste', diff: 'Écart {a}',
+      voids: '{n} annulation(s)', refunds: '{n} remboursement(s)', discounts: '{n} remise(s)', best: 'A vendu le plus : {l}',
+      watch: 'À surveiller', out: '{n} en rupture', reorder: '{n} à commander', calm: 'Rien à signaler.',
+      noShopTitle: 'Aucun commerce relié', noShop: 'Dans TunisPOS, ouvrez Rapports → Rapports sur Telegram et scannez le QR code avec ce téléphone.',
+      noDataTitle: 'Pas encore de chiffres', noData: "Les chiffres arrivent dès que le PC de caisse est allumé et connecté (toutes les 15 minutes).",
+      outside: 'Ouvrez ce tableau depuis le bot @TunisPOS_bot dans Telegram.', error: 'Impossible de charger les chiffres. Vérifiez la connexion et touchez ↻.',
+      foot: '© 2026 TunisPOS', weekday: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], old: 'Chiffres du {d} : le PC de caisse est peut-être éteint.'
+    },
+    ar: {
+      refresh: 'تحديث', updated: 'آخر تحديث {t}', until: '{d} · حتى {t}', evening: '{d} · يوم كامل',
+      sales: 'مبيعات اليوم', tickets: 'تذكرة', basket: 'متوسط السلة', peak: 'ساعة الذروة', currency: 'د.ت',
+      trendUp: '▲ {p} % مقارنة بـ{w} الماضي', trendDown: '▼ {p} % مقارنة بـ{w} الماضي', trendFlat: '= مثل {w} الماضي',
+      unpaid: '{n} مبيعات بالكريدي: {a} د.ت (لم تُقبض بعد)',
+      chart: 'آخر 14 يوماً', chartSub: 'المس عموداً لرؤية اليوم', day: '{d}: {a} د.ت · {n} تذكرة',
+      stock: 'المخزون: المباع والمتبقي', stockSub: 'الأكثر مبيعاً اليوم', article: 'السلعة', start: 'البداية', sold: 'المباع', left: 'المتبقي', noSale: 'لا مبيعات بعد اليوم.',
+      shifts: 'حسب الصندوق', shiftsSub: 'كل فتح للصندوق باسم أمين الصندوق', open: 'مفتوح', stillOpen: 'الصندوق مازال مفتوحاً', right: 'الصندوق مضبوط', diff: 'فارق {a}',
+      voids: 'إلغاءات: {n}', refunds: 'استرجاعات: {n}', discounts: 'تخفيضات: {n}', best: 'الأكثر مبيعاً: {l}',
+      watch: 'للمتابعة', out: '{n} نفد مخزونها', reorder: '{n} للطلب', calm: 'لا شيء يُذكر.',
+      noShopTitle: 'لا يوجد محل مرتبط', noShop: 'في TunisPOS افتح التقارير ← تقارير تيليغرام وامسح رمز QR بهذا الهاتف.',
+      noDataTitle: 'لا أرقام بعد', noData: 'تصل الأرقام عندما يكون حاسوب الصندوق مشغلاً ومتصلاً (كل 15 دقيقة).',
+      outside: 'افتح هذه اللوحة من البوت ‎@TunisPOS_bot‎ في تيليغرام.', error: 'تعذر تحميل الأرقام. تحقق من الاتصال والمس ↻.',
+      foot: '© 2026 TunisPOS', weekday: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], old: 'أرقام يوم {d}: قد يكون حاسوب الصندوق مطفأً.'
+    }
+  };
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const lang = user && /^ar/.test(user.language_code || '') ? 'ar' : 'fr';
+  const L = T[lang];
+  const root = document.documentElement;
+  root.lang = lang;
+  root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  if (tg && tg.colorScheme === 'dark') root.classList.add('dark');
+  const $ = (id) => document.getElementById(id);
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''));
+  // Every text goes through textContent: nothing from the relay is read as HTML.
+  const h = (tag, attrs, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v; else if (k === 'style') el.style.cssText = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+    return el;
+  };
+  const money = (n) => Number(n || 0).toLocaleString(lang === 'ar' ? 'fr-TN' : 'fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  // The shop's colours are made for white paper; on a dark phone the navy one becomes light blue.
+  const DARK = { '#1d3461': '#8FAEE6', '#c9962b': '#E3B455', '#2e8c7f': '#4FBFAE', '#7a4e9c': '#B48AD6', '#8a93a5': '#A6B0C4' };
+  const safeColour = (c) => {
+    const ok = /^#[0-9a-fA-F]{3,8}$/.test(String(c || '')) ? c : '#8FA3C7';
+    return root.classList.contains('dark') ? (DARK[ok.toLowerCase()] || ok) : ok;
+  };
+  let data = null;
+  let current = 0;
+
+  $('refresh').title = L.refresh;
+  $('refresh').setAttribute('aria-label', L.refresh);
+  $('foot').textContent = L.foot;
+
+  function empty(title, text) {
+    return h('section', { class: 'card empty' },
+      h('div', {}, svgMark()), h('b', {}, title), h('div', {}, text));
+  }
+  function svgMark() {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 96 96');
+    s.innerHTML = '<rect x="4" y="4" width="88" height="88" rx="24" fill="#1D3461"/><path d="M25 29h8l5 31h28l7-24H37" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/><circle cx="43" cy="72" r="4.5" fill="#C9962B"/><circle cx="64" cy="72" r="4.5" fill="#C9962B"/><path d="M48 12l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.1-5.9 3.1 1.2-6.6-4.8-4.6 6.6-.9z" fill="#C9962B"/>';
+    return s;
+  }
+
+  function header(shop) {
+    const f = shop.figures;
+    $('shop').textContent = (f && f.shop) || shop.name || 'TunisPOS';
+    let when = '';
+    if (shop.updated_at) {
+      const t = new Date(shop.updated_at);
+      when = fill(L.updated, { t: t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) });
+    }
+    if (f) when = (f.until ? fill(L.until, { d: f.date, t: f.until }) : fill(L.evening, { d: f.date })) + (when ? ' · ' + when : '');
+    $('when').textContent = when || ' ';
+  }
+
+  function salesCard(f) {
+    const weekday = L.weekday[new Date(f.day + 'T12:00:00').getDay()];
+    const trend = f.trend === null || f.trend === undefined ? null
+      : f.trend > 0 ? h('span', { class: 'chip up' }, fill(L.trendUp, { p: f.trend, w: weekday }))
+      : f.trend < 0 ? h('span', { class: 'chip down' }, fill(L.trendDown, { p: Math.abs(f.trend), w: weekday }))
+      : h('span', { class: 'chip flat' }, fill(L.trendFlat, { w: weekday }));
+    const payments = Array.isArray(f.payments) ? f.payments : [];
+    return h('section', { class: 'card' },
+      h('div', { class: 'label' }, L.sales),
+      h('div', { class: 'total' }, h('span', { class: 'num' }, f.total), h('span', { class: 'cur' }, L.currency)),
+      trend,
+      h('div', { class: 'kpis' },
+        h('div', { class: 'kpi' }, h('span', { class: 'num' }, f.count), h('span', {}, L.tickets)),
+        h('div', { class: 'kpi' }, h('span', { class: 'num' }, f.average), h('span', {}, L.basket)),
+        h('div', { class: 'kpi' }, h('span', { class: 'num' }, h('bdi', { dir: 'ltr' }, f.peak ? f.peak + ' h' : '—')), h('span', {}, L.peak))),
+      payments.length ? h('div', { class: 'split', role: 'img', 'aria-label': payments.map((p) => p.label + ' ' + p.amount).join(', ') },
+        payments.map((p) => h('div', { style: `flex:${Math.max(Number(p.weight) || 0, 0)} 1 0;background:${safeColour(p.colour)}` }))) : null,
+      payments.length ? h('div', { class: 'legend' }, payments.map((p) => h('span', {}, h('i', { style: `background:${safeColour(p.colour)}` }), p.label + ' ', h('b', { class: 'num' }, p.amount)))) : null,
+      f.unpaid ? h('div', { class: 'note' }, fill(L.unpaid, { n: f.unpaid.count, a: f.unpaid.amount })) : null);
+  }
+
+  function chartCard(shop) {
+    const f = shop.figures;
+    const end = new Date((f ? f.day : new Date().toISOString().slice(0, 10)) + 'T12:00:00');
+    const byDay = Object.fromEntries((shop.days || []).map((d) => [d.day, d]));
+    const days = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(end); d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      days.push({ key, date: d, sum: byDay[key] ? byDay[key].sum : 0, count: byDay[key] ? byDay[key].count : 0 });
+    }
+    const max = Math.max(...days.map((d) => d.sum), 1);
+    const picked = h('div', { class: 'picked num' });
+    const show = (d) => { picked.textContent = fill(L.day, { d: L.weekday[d.date.getDay()] + ' ' + d.date.getDate(), a: money(d.sum), n: d.count }); };
+    const buttons = days.map((d, i) => {
+      const b = h('button', { type: 'button', class: i === 13 ? 'today' : '', 'aria-pressed': i === 13 ? 'true' : 'false', 'aria-label': L.weekday[d.date.getDay()] + ' ' + d.date.getDate() + ' : ' + money(d.sum) },
+        h('div', { class: 'bar', style: `height:${Math.round((d.sum / max) * 100)}%` }));
+      b.addEventListener('click', () => {
+        buttons.forEach((x) => x.setAttribute('aria-pressed', 'false'));
+        b.setAttribute('aria-pressed', 'true');
+        show(d);
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+      });
+      return b;
+    });
+    show(days[13]);
+    return h('section', { class: 'card' },
+      h('h2', {}, L.chart), h('p', { class: 'sub' }, L.chartSub),
+      h('div', { class: 'bars' }, buttons),
+      h('div', { class: 'axis' }, days.map((d, i) => h('span', {}, i % 2 === 1 || i === 13 ? String(d.date.getDate()) : ''))),
+      picked);
+  }
+
+  function stockCard(f) {
+    const rows = Array.isArray(f.stock) ? f.stock : [];
+    const left = (r) => r.state === 'low' ? h('span', { class: 'chip low' }, r.left) : r.state === 'out' ? h('span', { class: 'chip out' }, r.left) : (r.left ?? '—');
+    return h('section', { class: 'card' },
+      h('h2', {}, L.stock), h('p', { class: 'sub' }, L.stockSub),
+      rows.length ? h('table', {},
+        h('thead', {}, h('tr', {}, h('th', {}, L.article), h('th', { class: 'n' }, L.start), h('th', { class: 'n' }, L.sold), h('th', { class: 'n' }, L.left))),
+        h('tbody', {}, rows.map((r) => h('tr', {}, h('td', { class: 'name' }, r.name), h('td', { class: 'n' }, r.start ?? '—'), h('td', { class: 'n' }, h('b', {}, r.sold)), h('td', { class: 'n' }, left(r))))))
+      : h('p', { class: 'sub' }, L.noSale));
+  }
+
+  function shiftsCard(f) {
+    const list = Array.isArray(f.shifts) ? f.shifts : [];
+    if (!list.length) return null;
+    return h('section', { class: 'card' },
+      h('h2', {}, L.shifts), h('p', { class: 'sub' }, L.shiftsSub),
+      list.map((s) => {
+        const state = s.difference === null || s.difference === undefined ? h('span', { class: 'chip open' }, L.stillOpen)
+          : s.difference === 'ok' ? h('span', { class: 'chip ok' }, '✓ ' + L.right)
+          : h('span', { class: 'chip ' + (s.short ? 'out' : 'low') }, fill(L.diff, { a: s.difference }));
+        const events = [s.voids > 0 ? fill(L.voids, { n: s.voids }) : null, s.refunds > 0 ? fill(L.refunds, { n: s.refunds }) : null, s.discounts > 0 ? fill(L.discounts, { n: s.discounts }) : null].filter(Boolean);
+        return h('div', { class: 'shift' },
+          h('div', { class: 'shift-head' },
+            h('span', { class: 'avatar', 'aria-hidden': 'true' }, String(s.name || '?').slice(0, 1).toUpperCase()),
+            h('div', { class: 'who' }, h('b', {}, s.name), h('span', {}, `${s.register} · ${s.from} → ${s.to || L.open}`)),
+            h('span', { class: 'amt num' }, s.total)),
+          h('div', { class: 'chips' }, h('span', { class: 'chip flat' }, `${s.count} ${L.tickets}`), state, events.map((e) => h('span', { class: 'chip low' }, e))),
+          Array.isArray(s.best) && s.best.length ? h('div', { class: 'best' }, fill(L.best, { l: s.best.join(' · ') })) : null);
+      }));
+  }
+
+  function watchCard(f) {
+    const items = [];
+    if (f.out && f.out.count > 0) items.push(['var(--bad)', fill(L.out, { n: f.out.count }), f.out.names]);
+    if (f.reorder && f.reorder.count > 0) items.push(['var(--warn)', fill(L.reorder, { n: f.reorder.count }), f.reorder.names]);
+    return h('section', { class: 'card' },
+      h('h2', { style: 'margin-bottom:12px' }, L.watch),
+      items.length ? h('ul', { class: 'watch' }, items.map(([c, t, names]) => h('li', {}, h('span', { class: 'dot', style: `background:${c}` }), h('span', {}, h('b', {}, t), ' · ', (names || []).join(', ')))))
+      : h('p', { class: 'sub' }, L.calm));
+  }
+
+  function render() {
+    const main = $('main');
+    main.replaceChildren();
+    const shops = data.shops || [];
+    if (!shops.length) { $('shop').textContent = 'TunisPOS'; $('when').textContent = ' '; main.append(empty(L.noShopTitle, L.noShop)); return; }
+    const tabs = $('tabs');
+    tabs.hidden = shops.length < 2;
+    tabs.replaceChildren(...shops.map((s, i) => h('button', { type: 'button', role: 'tab', 'aria-selected': i === current ? 'true' : 'false', onclick: () => { current = i; render(); } }, (s.figures && s.figures.shop) || s.name)));
+    const shop = shops[current];
+    header(shop);
+    const f = shop.figures;
+    if (!f) { main.append(empty(L.noDataTitle, L.noData)); return; }
+    const today = new Date().toISOString().slice(0, 10);
+    if (f.day < today && f.until) main.append(h('section', { class: 'card note' }, fill(L.old, { d: f.date })));
+    main.append(salesCard(f), chartCard(shop), stockCard(f));
+    const shifts = shiftsCard(f);
+    if (shifts) main.append(shifts);
+    main.append(watchCard(f));
+  }
+
+  async function load() {
+    if (!tg || !tg.initData) { main.replaceChildren(empty('TunisPOS', L.outside)); return; }
+    $('refresh').disabled = true;
+    try {
+      const r = await fetch(RELAY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) });
+      if (!r.ok) throw new Error(String(r.status));
+      data = await r.json();
+      if (current >= (data.shops || []).length) current = 0;
+      render();
+    } catch (e) {
+      $('main').replaceChildren(empty('TunisPOS', L.error));
+    } finally {
+      $('refresh').disabled = false;
+    }
+  }
+  const main = $('main');
+  $('refresh').addEventListener('click', load);
+  if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#1D3461'); if (tg.setBackgroundColor) tg.setBackgroundColor(root.classList.contains('dark') ? '#0C1220' : '#F3F5F8'); }
+  load();
+})();
+</script>
+</body>
+</html>
