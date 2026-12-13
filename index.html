@@ -9,10 +9,10 @@
 <style>
   :root {
     --navy: #1D3461; --navy-strong: #142648; --navy-soft: #E9EEF7;
-    --gold: #C9962B; --gold-text: #7A560A; --gold-soft: #FBF2DD;
+    --gold: #C9962B; --gold-light: #E3B455; --gold-text: #7A560A; --gold-soft: #FBF2DD;
     --ok: #0F7A4A; --ok-soft: #E1F3EA; --bad: #D12F3A; --bad-soft: #FDE8EA; --warn: #C2620A; --warn-soft: #FDF0E2;
     --bg: #F3F5F8; --surface: #FFFFFF; --raised: #F7F9FB; --line: #DEE3EA;
-    --text: #111A2C; --muted: #4D586D; --faint: #737D91;
+    --text: #111A2C; --muted: #4D586D; --faint: #737D91; --bar: #C9D3E6;
     --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
     --body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
   }
@@ -20,99 +20,173 @@
     --navy-soft: #1B2A45; --gold: #E3B455; --gold-text: #E3B455; --gold-soft: #33290F;
     --ok: #3DB97A; --ok-soft: #0F2E1F; --bad: #F2646C; --bad-soft: #3B171B; --warn: #EE9A47; --warn-soft: #3A250F;
     --bg: #0C1220; --surface: #131B2C; --raised: #182235; --line: #233049;
-    --text: #ECF0F7; --muted: #A6B0C4; --faint: #7D88A0;
+    --text: #ECF0F7; --muted: #A6B0C4; --faint: #7D88A0; --bar: #2C3D5E;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--body); -webkit-text-size-adjust: 100%; }
-  body { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
+  body { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); overflow-x: hidden; }
+  button { font: inherit; color: inherit; }
   .num { font-family: var(--display); font-variant-numeric: tabular-nums; }
-  header.top { background: var(--navy); color: #fff; padding: 16px 16px 18px; border-bottom: 3px solid #C9962B; }
-  .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .brand svg { height: 30px; width: auto; display: block; direction: ltr; unicode-bidi: isolate; }
-  .refresh { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .25); background: transparent; color: #fff; font-size: 20px; cursor: pointer; }
-  .refresh:focus-visible, .tabs button:focus-visible, .bars button:focus-visible { outline: 2px solid #E3B455; outline-offset: 2px; }
-  .shop { margin: 14px 0 2px; font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-  .when { color: #C8D3E8; font-size: 14px; }
-  .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 0; scrollbar-width: none; }
-  .tabs button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: var(--navy-soft); border-color: var(--gold); font-weight: 600; }
+  bdi { unicode-bidi: isolate; }
+  :focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+
+  /* Top: the shop, a live dot, refresh. */
+  header.top { background: var(--navy-strong); color: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  header.top svg.mark { flex: none; width: 36px; height: 36px; }
+  .id { flex: 1; min-width: 0; }
+  .shop { font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .when { display: flex; align-items: center; gap: 6px; color: #C8D3E8; font-size: 13px; min-width: 0; }
+  .when span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pulse { width: 8px; height: 8px; border-radius: 999px; background: #3DB97A; flex: none; box-shadow: 0 0 0 0 rgb(61 185 122 / .6); }
+  .pulse.live { animation: pulse 2s ease-out 3; }
+  .pulse.idle { background: #8A93A5; }
+  .pulse.stale { background: #EE9A47; }
+  @keyframes pulse { to { box-shadow: 0 0 0 8px rgb(61 185 122 / 0); } }
+  .refresh { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .22); background: transparent; color: #fff; font-size: 20px; cursor: pointer; }
+  .refresh:disabled { opacity: .6; }
+  .refresh.spin { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 12px; background: var(--navy-strong); scrollbar-width: none; }
   .tabs[hidden] { display: none; }
-  main { padding: 12px 12px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 640px; margin: 0 auto; }
-  section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgb(16 24 40 / .06); min-width: 0; }
-  h2 { margin: 0 0 2px; font-size: 17px; }
-  .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
-  .label { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--muted); }
-  .total { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
-  .total .num { font-size: 44px; font-weight: 700; line-height: 1.05; }
-  .total .cur { color: var(--muted); font-size: 18px; font-weight: 600; }
-  .chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
-  .chip.up { background: var(--ok-soft); color: var(--ok); }
-  .chip.down { background: var(--bad-soft); color: var(--bad); }
-  .chip.flat, .chip.open { background: var(--navy-soft); color: var(--text); }
-  .chip.low { background: var(--warn-soft); color: var(--warn); }
-  .chip.out { background: var(--bad-soft); color: var(--bad); }
-  .chip.ok { background: var(--ok-soft); color: var(--ok); }
-  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-  .kpi { background: var(--raised); border-radius: 8px; padding: 10px; min-width: 0; }
-  .kpi .num { font-size: 20px; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kpi span:last-child { color: var(--muted); font-size: 12px; }
-  .split { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--raised); margin: 14px 0 8px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 6px; vertical-align: -1px; }
-  .legend b { color: var(--text); font-weight: 600; }
-  .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
-  .bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; gap: 4px; height: 140px; margin-top: 8px; direction: ltr; }
-  .bars button { height: 100%; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; cursor: pointer; min-width: 0; }
-  .bars .bar { border-radius: 4px 4px 2px 2px; background: #8FA3C7; min-height: 2px; transition: opacity .14s ease-out; }
-  :root.dark .bars .bar { background: #4C6696; }
+  .tabs button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .22); background: transparent; color: #fff; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: #fff; color: var(--navy); font-weight: 700; border-color: #fff; }
+
+  /* Jump bar: the places on the page, always at hand. */
+  nav.jump { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav.jump[hidden] { display: none; }
+  nav.jump a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; min-height: 44px; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; min-width: 0; }
+  nav.jump a span { font-size: 17px; line-height: 1; }
+  nav.jump a.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(16 24 40 / .1); }
+  nav.jump b { font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  main { padding: 12px 12px 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 560px; margin: 0 auto; }
+  section { scroll-margin-top: 72px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: 0 1px 2px rgb(16 24 40 / .06); min-width: 0; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  h2 { margin: 0; font-size: 17px; }
+  .count { font-family: var(--display); font-size: 13px; font-weight: 700; color: var(--muted); background: var(--raised); border-radius: 999px; padding: 2px 10px; }
+
+  /* Hero: the money of the day. */
+  .hero { position: relative; overflow: hidden; background: var(--navy); color: #fff; border: 0; padding: 20px 16px 16px; }
+  .hero::after { content: ""; position: absolute; inset-inline-end: -46px; top: -46px; width: 190px; height: 190px; opacity: .09; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23E3B455' stroke-width='5'%3E%3Crect x='20' y='20' width='60' height='60'/%3E%3Crect x='20' y='20' width='60' height='60' transform='rotate(45 50 50)'/%3E%3Ccircle cx='50' cy='50' r='14'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat; }
+  .hero > * { position: relative; z-index: 1; }
+  .hero .label { font-size: 14px; color: #C8D3E8; font-weight: 600; }
+  .money { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 14px; }
+  .money .num { font-size: 52px; font-weight: 700; line-height: 1; direction: ltr; unicode-bidi: isolate; }
+  .money .cur { font-size: 20px; font-weight: 600; color: var(--gold-light); }
+  /* The race: today against the same weekday last week. */
+  .race { display: grid; gap: 8px; background: rgb(255 255 255 / .07); border-radius: 12px; padding: 12px; }
+  .race .row { display: grid; grid-template-columns: 100px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 13px; }
+  .race .row > span { color: #C8D3E8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .race .track { height: 10px; border-radius: 999px; background: rgb(255 255 255 / .12); overflow: hidden; }
+  .race .fill { display: block; height: 100%; border-radius: 999px; width: 0; transition: width .9s cubic-bezier(.2, .8, .2, 1); }
+  .race .today .fill { background: var(--gold-light); }
+  .race .last .fill { background: rgb(255 255 255 / .45); }
+  .race .row b { font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 14px; text-align: end; direction: ltr; unicode-bidi: isolate; }
+  .verdict { font-size: 15px; font-weight: 700; }
+  .verdict.up { color: #7FE0AC; } .verdict.down { color: #FFB1B6; } .verdict.flat { color: #fff; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .tile { background: rgb(255 255 255 / .07); border-radius: 12px; padding: 10px 6px; min-width: 0; text-align: center; }
+  .tile .ico { font-size: 18px; line-height: 1; display: block; }
+  .tile .num { display: block; font-size: 22px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile small { display: block; font-size: 12px; color: #C8D3E8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Payments */
+  .split { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--raised); gap: 2px; margin-bottom: 12px; }
+  .pays { display: grid; gap: 8px; }
+  .pay { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
+  .pay i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+  .pay span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pay b { font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 16px; }
+  .pay em { font-style: normal; color: var(--faint); font-size: 12px; min-width: 38px; text-align: end; font-family: var(--display); }
+  .credit { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 600; }
+
+  /* Stock alerts */
+  .group + .group { margin-top: 14px; }
+  .group-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .count.bad { background: var(--bad-soft); color: var(--bad); }
+  .count.warn { background: var(--warn-soft); color: var(--warn); }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { max-width: 100%; display: inline-flex; align-items: center; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.more { background: var(--raised); color: var(--text); border: 1px solid var(--line); cursor: pointer; min-height: 32px; }
+  .calm { padding: 12px; border-radius: 12px; background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+
+  /* Articles */
+  .find { display: block; width: 100%; min-height: 44px; margin: 0 0 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); color: var(--text); font: inherit; }
+  .arts { list-style: none; margin: 0; padding: 0; }
+  .art { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .art:first-child { border-top: 0; }
+  .rank { width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 13px; background: var(--raised); color: var(--muted); }
+  .rank.medal { background: transparent; font-size: 22px; }
+  .art .name { font-weight: 600; font-size: 14px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .art .meter { height: 6px; border-radius: 999px; background: var(--raised); margin-top: 6px; overflow: hidden; }
+  .art .meter i { display: block; height: 100%; border-radius: 999px; background: var(--bar); }
+  .art.podium .meter i { background: var(--gold); }
+  .art .side { text-align: end; display: grid; gap: 4px; justify-items: end; }
+  .art .sold { font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .art .sold small { font-size: 13px; color: var(--faint); font-weight: 600; }
+  .left { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; white-space: nowrap; background: var(--raised); color: var(--muted); }
+  .left.low { background: var(--warn-soft); color: var(--warn); }
+  .left.out { background: var(--bad-soft); color: var(--bad); }
+  .wide { display: block; width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); font-weight: 700; cursor: pointer; }
+  .wide[hidden], .none[hidden] { display: none; }
+  .none { color: var(--muted); font-size: 14px; margin: 4px 0; }
+
+  /* Cashiers */
+  .cash { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .head + .cash { border-top: 0; padding-top: 0; }
+  .avatar { width: 42px; height: 42px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: 17px; background: var(--gold-soft); color: var(--gold-text); }
+  .cash .who { min-width: 0; }
+  .cash .who b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cash .who span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cash .side { text-align: end; display: grid; gap: 4px; justify-items: end; }
+  .cash .amt { font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .tag { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.bad { background: var(--bad-soft); color: var(--bad); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.open { background: var(--navy-soft); color: var(--text); }
+  .cash .events { grid-column: 2 / -1; font-size: 12px; color: var(--warn); font-weight: 600; }
+
+  /* 14 days */
+  .bars { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); align-items: end; gap: 4px; height: 120px; direction: ltr; }
+  .bars button { height: 100%; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; min-width: 0; position: relative; }
+  .bars .bar { border-radius: 5px 5px 2px 2px; background: var(--bar); min-height: 3px; transition: background .14s ease-out; }
+  .bars button.best .bar { background: color-mix(in srgb, var(--gold) 50%, var(--bar)); }
   .bars button.today .bar { background: var(--gold); }
   .bars button[aria-pressed="true"] .bar { background: var(--navy); }
   :root.dark .bars button[aria-pressed="true"] .bar { background: #B9CDF2; }
-  .bars button.today[aria-pressed="true"] .bar, :root.dark .bars button.today[aria-pressed="true"] .bar { background: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
-  .axis { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; font-size: 11px; color: var(--faint); text-align: center; margin-top: 4px; direction: ltr; }
-  .picked { margin-top: 10px; font-size: 14px; min-height: 21px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
-  th { text-align: start; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 0 0 8px; }
-  th.n, td.n { text-align: end; width: 17%; }
-  th.n:last-child, td.n:last-child { width: 20%; }
-  td { border-top: 1px solid var(--line); padding: 10px 0; vertical-align: middle; }
-  td.name { overflow-wrap: anywhere; padding-inline-end: 8px; }
-  td.n { font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 16px; }
-  .more { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--navy-soft); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
-  .more:focus-visible, .find:focus-visible { outline: 2px solid #E3B455; outline-offset: 2px; }
-  .find { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0 0 10px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
-  .find[hidden], .find-empty[hidden] { display: none; }
-  td.n .chip { font-family: var(--display); padding: 2px 8px; }
-  .shift { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
-  .shift-head { display: flex; align-items: center; gap: 10px; }
-  .avatar { flex: none; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; background: var(--gold-soft); color: var(--gold-text); }
-  .who { flex: 1; min-width: 0; }
-  .who b, .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .who span { color: var(--muted); font-size: 13px; }
-  .amt { font-size: 20px; font-weight: 700; white-space: nowrap; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .best { font-size: 13px; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
-  .watch { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  .watch li { display: flex; gap: 10px; align-items: flex-start; overflow-wrap: anywhere; }
-  .dot { flex: none; width: 10px; height: 10px; border-radius: 999px; margin-top: 6px; }
+  .bars button.best::before { content: "★"; position: absolute; top: 0; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--gold); }
+  .axis { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; font-size: 11px; color: var(--faint); text-align: center; margin-top: 4px; direction: ltr; }
+  .axis .same { color: var(--text); font-weight: 700; }
+  .picked { margin-top: 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 4px 8px; padding: 10px 12px; border-radius: 12px; background: var(--raised); font-size: 14px; flex-wrap: wrap; }
+  .picked b { font-family: var(--display); font-size: 18px; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+
+  .banner { padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: 14px; }
   .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
   .empty svg { width: 64px; height: 64px; margin-bottom: 12px; }
   .empty b { display: block; color: var(--text); font-size: 17px; margin-bottom: 6px; }
-  .skeleton { height: 120px; border-radius: 12px; background: linear-gradient(90deg, var(--raised), var(--surface), var(--raised)); }
-  footer { text-align: center; color: var(--faint); font-size: 12px; padding: 4px 16px 20px; }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .skeleton { height: 140px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+  footer { text-align: center; color: var(--faint); font-size: 12px; padding: 8px 16px 24px; }
+  @media (max-width: 350px) { .money .num { font-size: 42px; } .tile .num { font-size: 18px; } .race .row { grid-template-columns: 66px minmax(0, 1fr) auto; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand">
-    <svg viewBox="0 0 420 96" aria-label="TunisPOS" role="img" direction="ltr"><rect x="4" y="4" width="88" height="88" rx="24" fill="#FFFFFF"/><path d="M25 29h8l5 31h28l7-24H37" fill="none" stroke="#2C4C86" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/><circle cx="43" cy="72" r="4.5" fill="#C9962B"/><circle cx="64" cy="72" r="4.5" fill="#C9962B"/><path d="M48 12l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.1-5.9 3.1 1.2-6.6-4.8-4.6 6.6-.9z" fill="#C9962B"/><text x="110" y="64" fill="#FFFFFF" font-family="Bahnschrift, 'Segoe UI', Arial, sans-serif" font-size="52" font-weight="700">Tunis<tspan fill="#E3B455">POS</tspan></text></svg>
-    <button class="refresh" id="refresh" type="button">↻</button>
+  <svg class="mark" viewBox="0 0 96 96" aria-hidden="true"><rect x="4" y="4" width="88" height="88" rx="24" fill="#FFFFFF"/><path d="M25 29h8l5 31h28l7-24H37" fill="none" stroke="#2C4C86" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/><circle cx="43" cy="72" r="4.5" fill="#C9962B"/><circle cx="64" cy="72" r="4.5" fill="#C9962B"/><path d="M48 12l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.1-5.9 3.1 1.2-6.6-4.8-4.6 6.6-.9z" fill="#C9962B"/></svg>
+  <div class="id">
+    <div class="shop" id="shop" dir="auto">TunisPOS</div>
+    <div class="when"><span class="pulse idle" id="pulse"></span><span id="when">&nbsp;</span></div>
   </div>
-  <div class="shop" id="shop">&nbsp;</div>
-  <div class="when" id="when">&nbsp;</div>
+  <button class="refresh" id="refresh" type="button">↻</button>
 </header>
 <nav class="tabs" id="tabs" role="tablist" hidden></nav>
+<nav class="jump" id="jump" hidden></nav>
 <main id="main"><div class="skeleton"></div><div class="skeleton"></div></main>
 <footer id="foot"></footer>
 
@@ -121,34 +195,40 @@
   const RELAY = 'https://crzztgjlrjtztsdeplab.supabase.co/functions/v1/tunispos/app';
   const T = {
     fr: {
-      refresh: 'Actualiser', updated: 'Mis à jour à {t}', until: "{d} · jusqu'à {t}", evening: '{d} · journée complète',
-      sales: 'Ventes du jour', tickets: 'tickets', basket: 'panier moyen', peak: 'heure de pointe', currency: 'DT',
-      trendUp: '▲ {p} % vs {w} dernier', trendDown: '▼ {p} % vs {w} dernier', trendFlat: '= comme {w} dernier',
-      unpaid: '{n} vente(s) à crédit : {a} DT (pas encore encaissé)',
-      chart: '14 derniers jours', chartSub: 'Touchez une barre pour voir le jour', day: '{d} : {a} DT · {n} tickets',
-      stock: 'Stock : vendu et reste', stockSub: "Les articles les plus vendus aujourd'hui", stockAll: "{n} articles vendus aujourd'hui, du plus vendu au moins vendu", showAll: 'Voir les {n} articles', showLess: 'Réduire', find: 'Chercher un article…', noFind: 'Aucun article ne correspond.', article: 'Article', start: 'Début', sold: 'Vendu', left: 'Reste', noSale: "Pas encore de vente aujourd'hui.",
-      shifts: 'Par caisse', shiftsSub: 'Chaque ouverture de caisse, sous le nom du caissier', open: 'en cours', stillOpen: 'Caisse encore ouverte', right: 'Caisse juste', diff: 'Écart {a}',
-      voids: '{n} annulation(s)', refunds: '{n} remboursement(s)', discounts: '{n} remise(s)', best: 'A vendu le plus : {l}',
-      watch: 'À surveiller', out: '{n} en rupture', reorder: '{n} à commander', calm: 'Rien à signaler.',
+      refresh: 'Actualiser', live: 'En direct · {t}', closed: 'Journée finie', seen: 'Mis à jour à {t}', currency: 'DT',
+      jMoney: 'Recette', jStock: 'Stock', jArts: 'Articles', jCash: 'Caisses',
+      recette: "Recette d'aujourd'hui", recetteOf: 'Recette du {d}', today: "Aujourd'hui", last: 'Sem. dernière',
+      up: '🔥 +{p} % par rapport à {w} dernier', down: '📉 −{p} % par rapport à {w} dernier', flat: '= pareil que {w} dernier',
+      beat: '🏆 Déjà plus que tout {w} dernier !', toGo: 'Encore {a} DT pour égaler {w} dernier',
+      clients: 'clients', basket: 'panier', peak: 'pointe',
+      pays: 'Paiements', credit: '📒 Crédit : {n} vente(s) · {a} DT pas encore payé',
+      stock: 'Stock', out: 'Fini', low: 'Bientôt fini', calm: '✅ Rien ne manque', plus: '+{n}', less: 'Moins',
+      arts: 'Les plus vendus', find: 'Chercher un article…', noFind: 'Aucun article.', all: 'Voir les {n} articles', top: 'Voir moins', left: 'reste {n}', gone: 'fini', noSale: "Pas encore de vente aujourd'hui.",
+      cash: 'Caisses', ok: '✅ Juste', short: '❌ Manque {a}', over: '➕ Surplus {a}', open: '🟢 Ouverte', voids: '{n} annulation(s)', refunds: '{n} remboursement(s)', discounts: '{n} remise(s)', now: 'maintenant',
+      days: '14 jours', best: '★ meilleur jour', tickets: 'clients',
       noShopTitle: 'Aucun commerce relié', noShop: 'Dans TunisPOS, ouvrez Rapports → Rapports sur Telegram et scannez le QR code avec ce téléphone.',
-      noDataTitle: 'Pas encore de chiffres', noData: "Les chiffres arrivent dès que le PC de caisse est allumé et connecté (toutes les 15 minutes).",
+      noDataTitle: 'Pas encore de chiffres', noData: 'Les chiffres arrivent dès que le PC de caisse est allumé et connecté (toutes les 15 minutes).',
       outside: 'Ouvrez ce tableau depuis le bot @TunisPOS_bot dans Telegram.', error: 'Impossible de charger les chiffres. Vérifiez la connexion et touchez ↻.',
-      foot: '© 2026 TunisPOS', weekday: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], old: 'Chiffres du {d} : le PC de caisse est peut-être éteint.'
+      old: '⚠️ Chiffres du {d} : le PC de caisse est peut-être éteint.', foot: '© 2026 TunisPOS',
+      weekday: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], letter: ['D', 'L', 'M', 'M', 'J', 'V', 'S']
     },
     ar: {
-      refresh: 'تحديث', updated: 'آخر تحديث {t}', until: '{d} · حتى {t}', evening: '{d} · يوم كامل',
-      sales: 'مبيعات اليوم', tickets: 'تذكرة', basket: 'متوسط السلة', peak: 'ساعة الذروة', currency: 'د.ت',
-      trendUp: '▲ {p} % مقارنة بـ{w} الماضي', trendDown: '▼ {p} % مقارنة بـ{w} الماضي', trendFlat: '= مثل {w} الماضي',
-      unpaid: '{n} مبيعات بالكريدي: {a} د.ت (لم تُقبض بعد)',
-      chart: 'آخر 14 يوماً', chartSub: 'المس عموداً لرؤية اليوم', day: '{d}: {a} د.ت · {n} تذكرة',
-      stock: 'المخزون: المباع والمتبقي', stockSub: 'الأكثر مبيعاً اليوم', stockAll: '{n} سلعة مباعة اليوم، من الأكثر إلى الأقل مبيعاً', showAll: 'عرض السلع الـ{n}', showLess: 'تصغير', find: 'ابحث عن سلعة…', noFind: 'لا توجد سلعة مطابقة.', article: 'السلعة', start: 'البداية', sold: 'المباع', left: 'المتبقي', noSale: 'لا مبيعات بعد اليوم.',
-      shifts: 'حسب الصندوق', shiftsSub: 'كل فتح للصندوق باسم أمين الصندوق', open: 'مفتوح', stillOpen: 'الصندوق مازال مفتوحاً', right: 'الصندوق مضبوط', diff: 'فارق {a}',
-      voids: 'إلغاءات: {n}', refunds: 'استرجاعات: {n}', discounts: 'تخفيضات: {n}', best: 'الأكثر مبيعاً: {l}',
-      watch: 'للمتابعة', out: '{n} نفد مخزونها', reorder: '{n} للطلب', calm: 'لا شيء يُذكر.',
-      noShopTitle: 'لا يوجد محل مرتبط', noShop: 'في TunisPOS افتح التقارير ← تقارير تيليغرام وامسح رمز QR بهذا الهاتف.',
-      noDataTitle: 'لا أرقام بعد', noData: 'تصل الأرقام عندما يكون حاسوب الصندوق مشغلاً ومتصلاً (كل 15 دقيقة).',
-      outside: 'افتح هذه اللوحة من البوت ‎@TunisPOS_bot‎ في تيليغرام.', error: 'تعذر تحميل الأرقام. تحقق من الاتصال والمس ↻.',
-      foot: '© 2026 TunisPOS', weekday: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], old: 'أرقام يوم {d}: قد يكون حاسوب الصندوق مطفأً.'
+      refresh: 'تحديث', live: 'مباشر · {t}', closed: 'النهار كمل', seen: 'آخر تحديث {t}', currency: 'د.ت',
+      jMoney: 'المدخول', jStock: 'السلعة', jArts: 'المبيعات', jCash: 'الكاسة',
+      recette: 'مدخول اليوم', recetteOf: 'مدخول {d}', today: 'اليوم', last: 'الأسبوع الفايت',
+      up: '🔥 ‎+{p}%‎ على {w} اللي فات', down: '📉 ‎−{p}%‎ على {w} اللي فات', flat: '= كيف {w} اللي فات',
+      beat: '🏆 فتنا {w} اللي فات الكل!', toGo: 'باقي {a} د.ت باش نوصلو {w} اللي فات',
+      clients: 'حريف', basket: 'معدل', peak: 'الذروة',
+      pays: 'الخلاص', credit: '📒 كريدي: {n} · {a} د.ت ما تخلصش',
+      stock: 'السلعة', out: 'كملت', low: 'قريب تكمل', calm: '✅ ما ناقص شي', plus: '+{n}', less: 'أقل',
+      arts: 'الأكثر بيع', find: 'لوج على سلعة…', noFind: 'ما فما حتى سلعة.', all: 'شوف الـ{n} سلعة', top: 'أقل', left: 'باقي {n}', gone: 'كملت', noSale: 'ما فما حتى بيع اليوم.',
+      cash: 'الكاسة', ok: '✅ مضبوطة', short: '❌ ناقصة {a}', over: '➕ زايدة {a}', open: '🟢 محلولة', voids: 'إلغاء: {n}', refunds: 'ترجيع: {n}', discounts: 'تخفيض: {n}', now: 'توا',
+      days: '14 يوم', best: '★ أحسن نهار', tickets: 'حريف',
+      noShopTitle: 'ما فما حتى محل مربوط', noShop: 'في TunisPOS حل التقارير ← تقارير تيليغرام واعمل scan للـQR بالتليفون هذا.',
+      noDataTitle: 'ما فما أرقام توا', noData: 'الأرقام توصل كي يكون PC الكاسة شاعل ومربوط بالإنترنت (كل 15 دقيقة).',
+      outside: 'حل اللوحة هذي من البوت ‎@TunisPOS_bot‎ في تيليغرام.', error: 'ما نجمناش نجيبو الأرقام. ثبت في الإنترنت واضغط ↻.',
+      old: '⚠️ أرقام {d}: يمكن PC الكاسة مطفي.', foot: '© 2026 TunisPOS',
+      weekday: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], letter: ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
     }
   };
   const tg = window.Telegram && window.Telegram.WebApp;
@@ -159,6 +239,7 @@
   root.lang = lang;
   root.dir = lang === 'ar' ? 'rtl' : 'ltr';
   if (tg && tg.colorScheme === 'dark') root.classList.add('dark');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (id) => document.getElementById(id);
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''));
   // Every text goes through textContent: nothing from the relay is read as HTML.
@@ -171,13 +252,18 @@
     for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : String(kid));
     return el;
   };
-  const money = (n) => Number(n || 0).toLocaleString(lang === 'ar' ? 'fr-TN' : 'fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-  // The shop's colours are made for white paper; on a dark phone the navy one becomes light blue.
+  // Raw numbers ("314.026") or printed ones ("1 234,500", "−5,500") both read as numbers.
+  const num = (v) => { const n = parseFloat(String(v ?? '').replace(/[\s  ]/g, '').replace(',', '.').replace('−', '-')); return Number.isFinite(n) ? n : 0; };
+  const money = (n) => Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const qty = (v) => { const n = num(v); return Number.isInteger(n) ? String(n) : n.toLocaleString('fr-FR', { maximumFractionDigits: 3 }); };
+  const ltr = (s) => h('bdi', { dir: 'ltr' }, s);
+  const tap = () => { if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); };
   const DARK = { '#1d3461': '#8FAEE6', '#c9962b': '#E3B455', '#2e8c7f': '#4FBFAE', '#7a4e9c': '#B48AD6', '#8a93a5': '#A6B0C4' };
-  const safeColour = (c) => {
+  const colour = (c) => {
     const ok = /^#[0-9a-fA-F]{3,8}$/.test(String(c || '')) ? c : '#8FA3C7';
     return root.classList.contains('dark') ? (DARK[ok.toLowerCase()] || ok) : ok;
   };
+  const dayKey = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   let data = null;
   let current = 0;
 
@@ -185,173 +271,239 @@
   $('refresh').setAttribute('aria-label', L.refresh);
   $('foot').textContent = L.foot;
 
-  function empty(title, text) {
-    return h('section', { class: 'card empty' },
-      h('div', {}, svgMark()), h('b', {}, title), h('div', {}, text));
-  }
-  function svgMark() {
+  function mark() {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('viewBox', '0 0 96 96');
     s.innerHTML = '<rect x="4" y="4" width="88" height="88" rx="24" fill="#1D3461"/><path d="M25 29h8l5 31h28l7-24H37" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/><circle cx="43" cy="72" r="4.5" fill="#C9962B"/><circle cx="64" cy="72" r="4.5" fill="#C9962B"/><path d="M48 12l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.1-5.9 3.1 1.2-6.6-4.8-4.6 6.6-.9z" fill="#C9962B"/>';
     return s;
   }
+  const empty = (title, text) => h('section', { class: 'card empty' }, h('div', {}, mark()), h('b', {}, title), h('div', {}, text));
 
-  function header(shop) {
-    const f = shop.figures;
+  // The big number rolls up once, like a till display.
+  function countUp(el, to) {
+    if (still || to <= 0) { el.textContent = money(to); return; }
+    const t0 = performance.now(), d = 900;
+    const step = (t) => { const p = Math.min((t - t0) / d, 1); el.textContent = money(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  function header(shop, f) {
     $('shop').textContent = (f && f.shop) || shop.name || 'TunisPOS';
-    let when = '';
-    if (shop.updated_at) {
-      const t = new Date(shop.updated_at);
-      when = fill(L.updated, { t: t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) });
+    const at = shop.updated_at ? new Date(shop.updated_at) : null;
+    const fresh = at && Date.now() - at.getTime() < 40 * 60000;
+    const pulse = $('pulse');
+    if (f && f.until && fresh) { pulse.className = 'pulse live'; $('when').textContent = fill(L.live, { t: f.until }); }
+    else if (f && !f.until) { pulse.className = 'pulse idle'; $('when').textContent = L.closed + (f.date ? ' · ' + f.date : ''); }
+    else { pulse.className = 'pulse stale'; $('when').textContent = at ? fill(L.seen, { t: at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }) : ' '; }
+  }
+
+  function heroCard(shop, f) {
+    const sum = num(f.sum ?? f.total);
+    const d = new Date(f.day + 'T12:00:00');
+    const w = L.weekday[d.getDay()];
+    const back = new Date(d); back.setDate(back.getDate() - 7);
+    const lastRow = (shop.days || []).find((x) => x.day === dayKey(back));
+    const last = lastRow ? num(lastRow.sum) : 0;
+    const isToday = f.day === dayKey(new Date());
+    const pct = last > 0 ? Math.round((sum / last - 1) * 100) : f.trend;
+    const trendText = pct === null || pct === undefined ? null : pct > 0 ? fill(L.up, { p: pct, w }) : pct < 0 ? fill(L.down, { p: -pct, w }) : fill(L.flat, { w });
+    const figure = h('span', { class: 'num' }, money(0));
+    let race = null;
+    if (last > 0) {
+      const max = Math.max(sum, last);
+      const a = h('i', { class: 'fill' }), b = h('i', { class: 'fill' });
+      const ahead = sum >= last;
+      // During the day: how much is left to catch last week. After closing: the plain result.
+      const verdict = ahead ? (f.until ? fill(L.beat, { w }) : trendText) : (f.until ? fill(L.toGo, { a: money(last - sum), w }) : trendText);
+      race = h('div', { class: 'race' },
+        h('div', { class: 'row today' }, h('span', {}, isToday ? L.today : w), h('div', { class: 'track' }, a), h('b', {}, money(sum))),
+        h('div', { class: 'row last' }, h('span', {}, L.last), h('div', { class: 'track' }, b), h('b', {}, money(last))),
+        h('div', { class: 'verdict ' + (ahead ? 'up' : f.until ? 'flat' : 'down') }, verdict));
+      const go = () => { a.style.width = Math.max(sum / max * 100, 2) + '%'; b.style.width = Math.max(last / max * 100, 2) + '%'; };
+      if (still) go(); else requestAnimationFrame(() => requestAnimationFrame(go));
+    } else if (trendText) {
+      race = h('div', { class: 'race' }, h('div', { class: 'verdict ' + (pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat') }, trendText));
     }
-    if (f) when = (f.until ? fill(L.until, { d: f.date, t: f.until }) : fill(L.evening, { d: f.date })) + (when ? ' · ' + when : '');
-    $('when').textContent = when || ' ';
+    const card = h('section', { class: 'card hero', id: 'money' },
+      h('div', { class: 'label' }, isToday ? L.recette : fill(L.recetteOf, { d: f.date })),
+      h('div', { class: 'money' }, figure, h('span', { class: 'cur' }, L.currency)),
+      race,
+      h('div', { class: 'tiles' },
+        h('div', { class: 'tile' }, h('span', { class: 'ico' }, '🧾'), h('span', { class: 'num' }, f.count ?? 0), h('small', {}, L.clients)),
+        h('div', { class: 'tile' }, h('span', { class: 'ico' }, '🛍️'), h('span', { class: 'num' }, ltr(f.average || '—')), h('small', {}, L.basket)),
+        h('div', { class: 'tile' }, h('span', { class: 'ico' }, '⏰'), h('span', { class: 'num' }, ltr(f.peak ? f.peak + 'h' : '—')), h('small', {}, L.peak))));
+    countUp(figure, sum);
+    return card;
   }
 
-  function salesCard(f) {
-    const weekday = L.weekday[new Date(f.day + 'T12:00:00').getDay()];
-    const trend = f.trend === null || f.trend === undefined ? null
-      : f.trend > 0 ? h('span', { class: 'chip up' }, fill(L.trendUp, { p: f.trend, w: weekday }))
-      : f.trend < 0 ? h('span', { class: 'chip down' }, fill(L.trendDown, { p: Math.abs(f.trend), w: weekday }))
-      : h('span', { class: 'chip flat' }, fill(L.trendFlat, { w: weekday }));
-    const payments = Array.isArray(f.payments) ? f.payments : [];
+  function paysCard(f) {
+    const list = (Array.isArray(f.payments) ? f.payments : []).filter((p) => num(p.weight ?? p.amount) > 0);
+    if (!list.length && !f.unpaid) return null;
+    const all = list.reduce((s, p) => s + num(p.weight ?? p.amount), 0) || 1;
     return h('section', { class: 'card' },
-      h('div', { class: 'label' }, L.sales),
-      h('div', { class: 'total' }, h('span', { class: 'num' }, f.total), h('span', { class: 'cur' }, L.currency)),
-      trend,
-      h('div', { class: 'kpis' },
-        h('div', { class: 'kpi' }, h('span', { class: 'num' }, f.count), h('span', {}, L.tickets)),
-        h('div', { class: 'kpi' }, h('span', { class: 'num' }, f.average), h('span', {}, L.basket)),
-        h('div', { class: 'kpi' }, h('span', { class: 'num' }, h('bdi', { dir: 'ltr' }, f.peak ? f.peak + ' h' : '—')), h('span', {}, L.peak))),
-      payments.length ? h('div', { class: 'split', role: 'img', 'aria-label': payments.map((p) => p.label + ' ' + p.amount).join(', ') },
-        payments.map((p) => h('div', { style: `flex:${Math.max(Number(p.weight) || 0, 0)} 1 0;background:${safeColour(p.colour)}` }))) : null,
-      payments.length ? h('div', { class: 'legend' }, payments.map((p) => h('span', {}, h('i', { style: `background:${safeColour(p.colour)}` }), p.label + ' ', h('b', { class: 'num' }, p.amount)))) : null,
-      f.unpaid ? h('div', { class: 'note' }, fill(L.unpaid, { n: f.unpaid.count, a: f.unpaid.amount })) : null);
+      h('div', { class: 'head' }, h('h2', {}, '💳 ' + L.pays)),
+      list.length > 1 ? h('div', { class: 'split', role: 'img', 'aria-label': list.map((p) => p.label + ' ' + p.amount).join(', ') },
+        list.map((p) => h('div', { style: `flex:${num(p.weight ?? p.amount)} 1 0;background:${colour(p.colour)}` }))) : null,
+      h('div', { class: 'pays' }, list.map((p) => h('div', { class: 'pay' },
+        h('i', { style: `background:${colour(p.colour)}` }), h('span', {}, p.label), h('b', {}, ltr(p.amount)), h('em', {}, ltr(Math.round(num(p.weight ?? p.amount) / all * 100) + '%'))))),
+      f.unpaid ? h('div', { class: 'credit' }, fill(L.credit, { n: f.unpaid.count, a: f.unpaid.amount })) : null);
   }
 
-  function chartCard(shop) {
-    const f = shop.figures;
-    const end = new Date((f ? f.day : new Date().toISOString().slice(0, 10)) + 'T12:00:00');
-    const byDay = Object.fromEntries((shop.days || []).map((d) => [d.day, d]));
-    const days = [];
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(end); d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      days.push({ key, date: d, sum: byDay[key] ? byDay[key].sum : 0, count: byDay[key] ? byDay[key].count : 0 });
-    }
-    const max = Math.max(...days.map((d) => d.sum), 1);
-    const picked = h('div', { class: 'picked num' });
-    const show = (d) => { picked.textContent = fill(L.day, { d: L.weekday[d.date.getDay()] + ' ' + d.date.getDate(), a: money(d.sum), n: d.count }); };
-    const buttons = days.map((d, i) => {
-      const b = h('button', { type: 'button', class: i === 13 ? 'today' : '', 'aria-pressed': i === 13 ? 'true' : 'false', 'aria-label': L.weekday[d.date.getDay()] + ' ' + d.date.getDate() + ' : ' + money(d.sum) },
-        h('div', { class: 'bar', style: `height:${Math.round((d.sum / max) * 100)}%` }));
-      b.addEventListener('click', () => {
-        buttons.forEach((x) => x.setAttribute('aria-pressed', 'false'));
-        b.setAttribute('aria-pressed', 'true');
-        show(d);
-        if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-      });
-      return b;
-    });
-    show(days[13]);
-    return h('section', { class: 'card' },
-      h('h2', {}, L.chart), h('p', { class: 'sub' }, L.chartSub),
-      h('div', { class: 'bars' }, buttons),
-      h('div', { class: 'axis' }, days.map((d, i) => h('span', {}, i % 2 === 1 || i === 13 ? String(d.date.getDate()) : ''))),
-      picked);
-  }
-
-  // Every article sold today (f.articles); the first 8, then "Voir les N articles" with a search box.
-  function stockCard(f) {
-    const rows = Array.isArray(f.articles) ? f.articles : (Array.isArray(f.stock) ? f.stock : []);
-    const FIRST = 8;
-    const left = (r) => r.state === 'low' ? h('span', { class: 'chip low' }, r.left) : r.state === 'out' ? h('span', { class: 'chip out' }, r.left) : (r.left ?? '—');
-    const line = (r) => h('tr', {}, h('td', { class: 'name' }, r.name), h('td', { class: 'n' }, r.start ?? '—'), h('td', { class: 'n' }, h('b', {}, r.sold)), h('td', { class: 'n' }, left(r)));
-    const card = h('section', { class: 'card' }, h('h2', {}, L.stock),
-      h('p', { class: 'sub' }, rows.length > FIRST ? fill(L.stockAll, { n: rows.length }) : L.stockSub));
-    if (!rows.length) { card.append(h('p', { class: 'sub' }, L.noSale)); return card; }
-    const body = h('tbody', {});
-    const empty = h('p', { class: 'sub find-empty', hidden: '' }, L.noFind);
-    const search = h('input', { class: 'find', type: 'search', placeholder: L.find, 'aria-label': L.find, hidden: '' });
+  function pills(names, kind) {
+    const FIRST = 6;
+    const box = h('div', { class: 'pills' });
     let open = false;
     const draw = () => {
-      const q = search.value.trim().toLowerCase();
-      const list = open ? rows.filter((r) => !q || String(r.name).toLowerCase().includes(q)) : rows.slice(0, FIRST);
-      body.replaceChildren(...list.map(line));
-      empty.hidden = list.length > 0;
+      box.replaceChildren(...(open ? names : names.slice(0, FIRST)).map((n) => h('span', { class: 'pill ' + kind }, n)));
+      if (names.length > FIRST) box.append(h('button', { type: 'button', class: 'pill more', onclick: () => { open = !open; tap(); draw(); } }, open ? L.less : fill(L.plus, { n: names.length - FIRST })));
     };
-    search.addEventListener('input', draw);
-    card.append(search, h('table', {},
-      h('thead', {}, h('tr', {}, h('th', {}, L.article), h('th', { class: 'n' }, L.start), h('th', { class: 'n' }, L.sold), h('th', { class: 'n' }, L.left))), body), empty);
-    if (rows.length > FIRST) {
-      const more = h('button', { class: 'more', type: 'button', 'aria-expanded': 'false' }, fill(L.showAll, { n: rows.length }));
-      more.addEventListener('click', () => {
-        open = !open;
-        more.setAttribute('aria-expanded', String(open));
-        more.textContent = open ? L.showLess : fill(L.showAll, { n: rows.length });
-        search.hidden = !open;
-        if (!open) search.value = '';
-        draw();
-      });
-      card.append(more);
-    }
+    draw();
+    return box;
+  }
+
+  function stockCard(f) {
+    const outN = (f.out && f.out.count) || 0, lowN = (f.reorder && f.reorder.count) || 0;
+    const card = h('section', { class: 'card', id: 'stock' }, h('div', { class: 'head' }, h('h2', {}, '📦 ' + L.stock)));
+    if (!outN && !lowN) { card.append(h('div', { class: 'calm' }, L.calm)); return card; }
+    if (outN) card.append(h('div', { class: 'group' }, h('div', { class: 'group-title' }, '🔴 ' + L.out, h('span', { class: 'count bad' }, outN)), pills(f.outList || f.out.names || [], 'bad')));
+    if (lowN) card.append(h('div', { class: 'group' }, h('div', { class: 'group-title' }, '🟠 ' + L.low, h('span', { class: 'count warn' }, lowN)), pills(f.reorderList || f.reorder.names || [], 'warn')));
+    return card;
+  }
+
+  // Every article sold today, best first: the top 10, then all of them; the search looks through all.
+  function artsCard(f) {
+    const rows = Array.isArray(f.articles) ? f.articles : (Array.isArray(f.stock) ? f.stock : []);
+    const FIRST = 10;
+    const card = h('section', { class: 'card', id: 'arts' }, h('div', { class: 'head' }, h('h2', {}, '🛒 ' + L.arts), rows.length ? h('span', { class: 'count' }, rows.length) : null));
+    if (!rows.length) { card.append(h('p', { class: 'none' }, L.noSale)); return card; }
+    const top = Math.max(...rows.map((r) => num(r.sold)), 1);
+    const medals = ['🥇', '🥈', '🥉'];
+    const line = (r) => {
+      const i = rows.indexOf(r);
+      const stock = r.state === 'out' ? h('span', { class: 'left out' }, L.gone)
+        : r.left !== null && r.left !== undefined && r.state !== 'untracked' ? h('span', { class: 'left' + (r.state === 'low' ? ' low' : '') }, fill(L.left, { n: qty(r.left) })) : null;
+      return h('li', { class: 'art' + (i < 3 ? ' podium' : '') },
+        h('span', { class: 'rank' + (i < 3 ? ' medal' : '') }, i < 3 ? medals[i] : i + 1),
+        h('div', { style: 'min-width:0' }, h('div', { class: 'name', dir: 'auto' }, r.name), h('div', { class: 'meter' }, h('i', { style: `width:${Math.max(num(r.sold) / top * 100, 3)}%` }))),
+        h('div', { class: 'side' }, h('span', { class: 'sold' }, ltr(qty(r.sold)), h('small', {}, '×')), stock));
+    };
+    const list = h('ul', { class: 'arts' });
+    const none = h('p', { class: 'none', hidden: '' }, L.noFind);
+    const many = rows.length > FIRST;
+    const search = many ? h('input', { class: 'find', type: 'search', placeholder: L.find, 'aria-label': L.find, enterkeyhint: 'search' }) : null;
+    const more = many ? h('button', { class: 'wide', type: 'button' }) : null;
+    let open = false;
+    const draw = () => {
+      const q = search ? search.value.trim().toLowerCase() : '';
+      const show = q ? rows.filter((r) => String(r.name).toLowerCase().includes(q)) : open ? rows : rows.slice(0, FIRST);
+      list.replaceChildren(...show.map(line));
+      none.hidden = show.length > 0;
+      if (more) { more.hidden = !!q; more.textContent = open ? L.top : fill(L.all, { n: rows.length }); }
+    };
+    if (search) { search.addEventListener('input', draw); card.append(search); }
+    card.append(list, none);
+    if (more) { more.addEventListener('click', () => { open = !open; tap(); draw(); if (!open) card.scrollIntoView(); }); card.append(more); }
     draw();
     return card;
   }
 
-  function shiftsCard(f) {
+  function cashCard(f) {
     const list = Array.isArray(f.shifts) ? f.shifts : [];
     if (!list.length) return null;
-    return h('section', { class: 'card' },
-      h('h2', {}, L.shifts), h('p', { class: 'sub' }, L.shiftsSub),
+    return h('section', { class: 'card', id: 'cash' },
+      h('div', { class: 'head' }, h('h2', {}, '👤 ' + L.cash)),
       list.map((s) => {
-        const state = s.difference === null || s.difference === undefined ? h('span', { class: 'chip open' }, L.stillOpen)
-          : s.difference === 'ok' ? h('span', { class: 'chip ok' }, '✓ ' + L.right)
-          : h('span', { class: 'chip ' + (s.short ? 'out' : 'low') }, fill(L.diff, { a: s.difference }));
-        const events = [s.voids > 0 ? fill(L.voids, { n: s.voids }) : null, s.refunds > 0 ? fill(L.refunds, { n: s.refunds }) : null, s.discounts > 0 ? fill(L.discounts, { n: s.discounts }) : null].filter(Boolean);
-        return h('div', { class: 'shift' },
-          h('div', { class: 'shift-head' },
-            h('span', { class: 'avatar', 'aria-hidden': 'true' }, String(s.name || '?').slice(0, 1).toUpperCase()),
-            h('div', { class: 'who' }, h('b', {}, s.name), h('span', {}, `${s.register} · ${s.from} → ${s.to || L.open}`)),
-            h('span', { class: 'amt num' }, s.total)),
-          h('div', { class: 'chips' }, h('span', { class: 'chip flat' }, `${s.count} ${L.tickets}`), state, events.map((e) => h('span', { class: 'chip low' }, e))),
-          Array.isArray(s.best) && s.best.length ? h('div', { class: 'best' }, fill(L.best, { l: s.best.join(' · ') })) : null);
+        const d = s.difference;
+        const amount = ltr(String(d ?? '').replace(/^[−+-]/, '') + ' ' + L.currency);
+        const tag = d === null || d === undefined ? h('span', { class: 'tag open' }, L.open)
+          : d === 'ok' ? h('span', { class: 'tag ok' }, L.ok)
+          : s.short || /^[−-]/.test(String(d)) ? h('span', { class: 'tag bad' }, L.short.replace('{a}', ''), amount)
+          : h('span', { class: 'tag warn' }, L.over.replace('{a}', ''), amount);
+        const ev = [s.voids > 0 ? fill(L.voids, { n: s.voids }) : null, s.refunds > 0 ? fill(L.refunds, { n: s.refunds }) : null, s.discounts > 0 ? fill(L.discounts, { n: s.discounts }) : null].filter(Boolean);
+        return h('div', { class: 'cash' },
+          h('span', { class: 'avatar', 'aria-hidden': 'true' }, String(s.name || '?').slice(0, 1).toUpperCase()),
+          h('div', { class: 'who' }, h('b', { dir: 'auto' }, s.name), h('span', {}, `${s.count} ${L.tickets} · `, ltr(`${s.from} → ${s.to || L.now}`))),
+          h('div', { class: 'side' }, h('span', { class: 'amt' }, ltr(s.total)), tag),
+          ev.length ? h('div', { class: 'events' }, '⚠️ ' + ev.join(' · ')) : null);
       }));
   }
 
-  function watchCard(f) {
-    const items = [];
-    if (f.out && f.out.count > 0) items.push(['var(--bad)', fill(L.out, { n: f.out.count }), (f.outList || f.out.names).slice(0, 12)]);
-    if (f.reorder && f.reorder.count > 0) items.push(['var(--warn)', fill(L.reorder, { n: f.reorder.count }), (f.reorderList || f.reorder.names).slice(0, 12)]);
-    return h('section', { class: 'card' },
-      h('h2', { style: 'margin-bottom:12px' }, L.watch),
-      items.length ? h('ul', { class: 'watch' }, items.map(([c, t, names]) => h('li', {}, h('span', { class: 'dot', style: `background:${c}` }), h('span', {}, h('b', {}, t), ' · ', (names || []).join(', ')))))
-      : h('p', { class: 'sub' }, L.calm));
+  function daysCard(shop, f) {
+    const end = new Date(f.day + 'T12:00:00');
+    const byDay = Object.fromEntries((shop.days || []).map((d) => [d.day, d]));
+    const days = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(end); d.setDate(d.getDate() - i);
+      const k = dayKey(d);
+      days.push({ date: d, sum: byDay[k] ? num(byDay[k].sum) : 0, count: byDay[k] ? byDay[k].count : 0 });
+    }
+    days[13].sum = Math.max(days[13].sum, num(f.sum));
+    const max = Math.max(...days.map((d) => d.sum), 1);
+    const best = days.reduce((b, d, i) => (d.sum > days[b].sum ? i : b), 0);
+    const pickedDay = h('span', {}), pickedSum = h('b', {});
+    const show = (d, i) => {
+      pickedDay.textContent = L.weekday[d.date.getDay()] + ' ' + d.date.getDate() + (i === best && d.sum > 0 ? ' · ' + L.best : '') + (d.count ? ' · ' + d.count + ' ' + L.tickets : '');
+      pickedSum.textContent = money(d.sum) + ' ' + L.currency;
+    };
+    const buttons = days.map((d, i) => {
+      const cls = [i === 13 ? 'today' : '', i === best && d.sum > 0 ? 'best' : ''].join(' ').trim();
+      const b = h('button', { type: 'button', class: cls || null, 'aria-pressed': i === 13 ? 'true' : 'false', 'aria-label': L.weekday[d.date.getDay()] + ' ' + d.date.getDate() + ' : ' + money(d.sum) },
+        h('div', { class: 'bar', style: `height:${Math.round(d.sum / max * 86)}%` }));
+      b.addEventListener('click', () => { buttons.forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); show(d, i); tap(); });
+      return b;
+    });
+    show(days[13], 13);
+    return h('section', { class: 'card', id: 'days' },
+      h('div', { class: 'head' }, h('h2', {}, '📅 ' + L.days)),
+      h('div', { class: 'bars' }, buttons),
+      h('div', { class: 'axis' }, days.map((d) => h('span', { class: d.date.getDay() === end.getDay() ? 'same' : null }, L.letter[d.date.getDay()]))),
+      h('div', { class: 'picked' }, pickedDay, pickedSum));
+  }
+
+  let watcher = null;
+  function jump(f) {
+    const nav = $('jump');
+    const items = [['money', '💰', L.jMoney], ['stock', '📦', L.jStock], ['arts', '🛒', L.jArts]];
+    if (Array.isArray(f.shifts) && f.shifts.length) items.push(['cash', '👤', L.jCash]);
+    nav.style.gridTemplateColumns = `repeat(${items.length}, minmax(0, 1fr))`;
+    nav.replaceChildren(...items.map(([id, icon, label], i) => h('a', { href: '#' + id, class: i === 0 ? 'on' : null, onclick: tap }, h('span', { 'aria-hidden': 'true' }, icon), h('b', {}, label))));
+    nav.hidden = false;
+    // The lit place is the last section whose top has passed under the bar (the page bottom lights the last one).
+    const links = [...nav.querySelectorAll('a')];
+    if (watcher) window.removeEventListener('scroll', watcher);
+    watcher = () => {
+      const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      let on = 0;
+      items.forEach(([id], i) => { const el = $(id); if (el && el.getBoundingClientRect().top <= 100) on = i; });
+      if (bottom) on = items.length - 1;
+      links.forEach((a, i) => a.classList.toggle('on', i === on));
+    };
+    window.addEventListener('scroll', watcher, { passive: true });
   }
 
   function render() {
     const main = $('main');
     main.replaceChildren();
+    $('jump').hidden = true;
     const shops = data.shops || [];
-    if (!shops.length) { $('shop').textContent = 'TunisPOS'; $('when').textContent = ' '; main.append(empty(L.noShopTitle, L.noShop)); return; }
+    if (!shops.length) { main.append(empty(L.noShopTitle, L.noShop)); return; }
     const tabs = $('tabs');
     tabs.hidden = shops.length < 2;
-    tabs.replaceChildren(...shops.map((s, i) => h('button', { type: 'button', role: 'tab', 'aria-selected': i === current ? 'true' : 'false', onclick: () => { current = i; render(); } }, (s.figures && s.figures.shop) || s.name)));
+    tabs.replaceChildren(...shops.map((s, i) => h('button', { type: 'button', role: 'tab', 'aria-selected': i === current ? 'true' : 'false', onclick: () => { current = i; tap(); render(); } }, (s.figures && s.figures.shop) || s.name)));
     const shop = shops[current];
-    header(shop);
     const f = shop.figures;
+    header(shop, f);
     if (!f) { main.append(empty(L.noDataTitle, L.noData)); return; }
-    const today = new Date().toISOString().slice(0, 10);
-    if (f.day < today && f.until) main.append(h('section', { class: 'card note' }, fill(L.old, { d: f.date })));
-    main.append(salesCard(f), chartCard(shop), stockCard(f));
-    const shifts = shiftsCard(f);
-    if (shifts) main.append(shifts);
-    main.append(watchCard(f));
+    if (f.day < dayKey(new Date()) && f.until) main.append(h('div', { class: 'banner' }, fill(L.old, { d: f.date })));
+    main.append(...[heroCard(shop, f), paysCard(f), stockCard(f), artsCard(f), cashCard(f), daysCard(shop, f)].filter(Boolean));
+    jump(f);
   }
 
   async function load() {
+    const main = $('main');
     if (!tg || !tg.initData) { main.replaceChildren(empty('TunisPOS', L.outside)); return; }
-    $('refresh').disabled = true;
+    const btn = $('refresh');
+    btn.disabled = true; btn.classList.add('spin');
     try {
       const r = await fetch(RELAY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) });
       if (!r.ok) throw new Error(String(r.status));
@@ -359,14 +511,13 @@
       if (current >= (data.shops || []).length) current = 0;
       render();
     } catch (e) {
-      $('main').replaceChildren(empty('TunisPOS', L.error));
+      main.replaceChildren(empty('TunisPOS', L.error));
     } finally {
-      $('refresh').disabled = false;
+      btn.disabled = false; btn.classList.remove('spin');
     }
   }
-  const main = $('main');
-  $('refresh').addEventListener('click', load);
-  if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#1D3461'); if (tg.setBackgroundColor) tg.setBackgroundColor(root.classList.contains('dark') ? '#0C1220' : '#F3F5F8'); }
+  $('refresh').addEventListener('click', () => { tap(); load(); });
+  if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#142648'); if (tg.setBackgroundColor) tg.setBackgroundColor(root.classList.contains('dark') ? '#0C1220' : '#F3F5F8'); }
   load();
 })();
 </script>
