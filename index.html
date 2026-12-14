@@ -45,6 +45,7 @@
   @keyframes pulse { to { box-shadow: 0 0 0 8px rgb(61 185 122 / 0); } }
   .refresh { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .22); background: transparent; color: #fff; font-size: 20px; cursor: pointer; }
   .refresh:disabled { opacity: .6; }
+  .refresh.lang { font-size: 15px; font-weight: 700; }
   .refresh.spin { animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 12px; background: var(--navy-strong); scrollbar-width: none; }
@@ -183,6 +184,7 @@
     <div class="shop" id="shop" dir="auto">TunisPOS</div>
     <div class="when"><span class="pulse idle" id="pulse"></span><span id="when">&nbsp;</span></div>
   </div>
+  <button class="refresh lang" id="lang" type="button">ع</button>
   <button class="refresh" id="refresh" type="button">↻</button>
 </header>
 <nav class="tabs" id="tabs" role="tablist" hidden></nav>
@@ -233,11 +235,20 @@
   };
   const tg = window.Telegram && window.Telegram.WebApp;
   const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-  const lang = user && /^ar/.test(user.language_code || '') ? 'ar' : 'fr';
-  const L = T[lang];
+  // The phone's language first; then the one chosen in the bot's ⚙️ Réglages (sent back by the relay).
+  let lang = user && /^ar/.test(user.language_code || '') ? 'ar' : 'fr';
+  let L = T[lang];
   const root = document.documentElement;
-  root.lang = lang;
-  root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  function useLang(l) {
+    lang = l; L = T[l];
+    root.lang = l;
+    root.dir = l === 'ar' ? 'rtl' : 'ltr';
+    $('refresh').title = L.refresh;
+    $('refresh').setAttribute('aria-label', L.refresh);
+    $('lang').textContent = l === 'ar' ? 'FR' : 'ع';
+    $('lang').setAttribute('aria-label', l === 'ar' ? 'Français' : 'العربية');
+    $('foot').textContent = L.foot;
+  }
   if (tg && tg.colorScheme === 'dark') root.classList.add('dark');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (id) => document.getElementById(id);
@@ -267,9 +278,7 @@
   let data = null;
   let current = 0;
 
-  $('refresh').title = L.refresh;
-  $('refresh').setAttribute('aria-label', L.refresh);
-  $('foot').textContent = L.foot;
+  useLang(lang);
 
   function mark() {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -499,15 +508,16 @@
     jump(f);
   }
 
-  async function load() {
+  async function load(save) {
     const main = $('main');
     if (!tg || !tg.initData) { main.replaceChildren(empty('TunisPOS', L.outside)); return; }
     const btn = $('refresh');
     btn.disabled = true; btn.classList.add('spin');
     try {
-      const r = await fetch(RELAY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) });
+      const r = await fetch(RELAY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(save ? { initData: tg.initData, lang: save } : { initData: tg.initData }) });
       if (!r.ok) throw new Error(String(r.status));
       data = await r.json();
+      if ((data.lang === 'fr' || data.lang === 'ar') && data.lang !== lang) useLang(data.lang);
       if (current >= (data.shops || []).length) current = 0;
       render();
     } catch (e) {
@@ -517,6 +527,8 @@
     }
   }
   $('refresh').addEventListener('click', () => { tap(); load(); });
+  // Same choice as the bot's ⚙️ Réglages: saved for the bot too.
+  $('lang').addEventListener('click', () => { tap(); const next = lang === 'ar' ? 'fr' : 'ar'; useLang(next); load(next); });
   if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#142648'); if (tg.setBackgroundColor) tg.setBackgroundColor(root.classList.contains('dark') ? '#0C1220' : '#F3F5F8'); }
   load();
 })();
